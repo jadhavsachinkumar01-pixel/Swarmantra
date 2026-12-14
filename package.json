@@ -1,0 +1,21 @@
+{
+  "name": "swarmantra_dashboard_starter",
+  "version": "1.0.0",
+  "description": "A no-build, responsive front-end prototype for a music distribution business. It includes: - Admin and Artist view switcher - Admin overview, artist directory, release list and royalty placeholder - Artist release submission form - Local in-memory demo data",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}

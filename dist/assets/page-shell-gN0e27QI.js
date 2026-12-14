@@ -1,0 +1,1 @@
+import{r as e}from"./app-BWpIBV2c.js";function t(t,n){return t.replaceAll(`{{title}}`,e(n.title)).replaceAll(`{{description}}`,e(n.description)).replaceAll(`{{page-id}}`,e(n.slug))}function n(e,t){return e.replace(/<section class="feature-panel">[\s\S]*?<\/section>/,t)}export{n,t};
