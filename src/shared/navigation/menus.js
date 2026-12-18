@@ -3,8 +3,8 @@ const adminItems = [
   ['dashboard', 'Overview', 'Dashboard'],
   ['analytics', 'Analytics Overview', 'Dashboard'],
   ['users', 'User Management', 'Dashboard'],
-  ['labels', 'Music Label Management', 'Catalog'],
-  ['add-label', 'Add Label Preview', 'Catalog'],
+  ['artists', 'Artist Management', 'Catalog'],
+  ['add-artist', 'Add Artist', 'Catalog'],
   ['producers', 'Producer Management', 'Catalog'],
   ['add-producer', 'Add Producer Preview', 'Catalog'],
   ['releases', 'All Music Releases', 'Catalog'],
@@ -24,9 +24,9 @@ const adminItems = [
   ['settings', 'Platform Settings', 'Workspace']
 ];
 
-const labelItems = [
-  ['dashboard', 'Label Overview', 'Dashboard'],
-  ['profile', 'Label Profile', 'Dashboard'],
+const artistItems = [
+  ['dashboard', 'Artist Overview', 'Dashboard'],
+  ['profile', 'Artist Profile', 'Dashboard'],
   ['producers', 'My Producers', 'Dashboard'],
   ['add-producer', 'Add Producer', 'Dashboard'],
   ['producer-details', 'Producer Details', 'Dashboard'],
@@ -55,7 +55,7 @@ const labelItems = [
   ['team', 'Team Management', 'Finance & Support'],
   ['notifications', 'Notifications', 'Finance & Support'],
   ['support', 'Support Center', 'Finance & Support'],
-  ['settings', 'Label Settings', 'Finance & Support']
+  ['settings', 'Artist Settings', 'Finance & Support']
 ];
 
 const producerItems = [
@@ -105,7 +105,7 @@ function toMenu(role, items) {
 
 export const menus = {
   admin: toMenu('admin', adminItems),
-  label: toMenu('label', labelItems),
+  artist: toMenu('artist', artistItems),
   producer: toMenu('producer', producerItems)
 };
 
@@ -143,7 +143,7 @@ export function getHomePath(role) {
 export function getRouteByPath(path) {
   const allRoutes = [
     ...menus.admin,
-    ...menus.label,
+    ...menus.artist,
     ...menus.producer,
     ...releaseSteps
   ];

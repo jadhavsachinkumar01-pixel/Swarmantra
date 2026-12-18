@@ -4,75 +4,101 @@ function emptyMessage(message) {
   return `<div class="feature-empty">${escapeHtml(message)}</div>`;
 }
 
-export function renderLabelManagement(account) {
-  if (account.databaseError) {
-    return `<section class="feature-panel"><h3>Labels unavailable</h3><div class="feature-empty">${escapeHtml(account.databaseError)}</div></section>`;
-  }
-  const labels = account.labels || [];
-    if (!labels.length) {
-      return `
-        <section class="feature-panel">
-          <div class="feature-actions">
-            <a class="btn" data-route href="/admin/add-label">Add Label</a>
-          </div>
-          ${emptyMessage('No label records found in Supabase.')}
-        </section>
-      `;
-    }
+export function renderUserManagement(account) {
+  const profiles = account.profiles || [];
 
-    return `
-      <section class="feature-panel">
-        <div class="feature-actions"><a class="btn" data-route href="/admin/add-label">Add Label</a></div>
+  return `
+    <section class="feature-panel">
+      <p class="feature-note">Registered account profiles loaded from Supabase.</p>
+      ${profiles.length ? `
         <div class="panel table-wrap">
-          <table><thead><tr><th>LABEL</th><th>EMAIL</th><th>PHONE</th><th>STATUS</th></tr></thead>
-            <tbody>${labels.map(label => `
+          <table>
+            <thead><tr><th>NAME</th><th>EMAIL</th><th>PHONE</th><th>ROLE</th><th>STATUS</th><th>CREATED</th></tr></thead>
+            <tbody>${profiles.map(profile => `
               <tr>
-                <td>${escapeHtml(label.name)}</td>
-                <td>${escapeHtml(label.email || '—')}</td>
-                <td>${escapeHtml(label.phone || '—')}</td>
-                <td><span class="status-label">${escapeHtml(label.status || 'pending')}</span></td>
+                <td>${escapeHtml(profile.full_name || '—')}</td>
+                <td>${escapeHtml(profile.email || '—')}</td>
+                <td>${escapeHtml(profile.phone || '—')}</td>
+                <td>${escapeHtml(profile.role || '—')}</td>
+                <td><span class="status-label">${escapeHtml(profile.account_status || '—')}</span></td>
+                <td>${escapeHtml(profile.created_at ? profile.created_at.slice(0, 10) : '—')}</td>
               </tr>
             `).join('')}</tbody>
           </table>
         </div>
-      </section>
-    `;
+      ` : emptyMessage('No account profiles were returned from Supabase.')}
+    </section>
+  `;
+}
+
+export function renderArtistManagement(account) {
+  const artists = account.artists || [];
+  return `
+    <section class="feature-panel">
+      <div class="feature-actions">
+        <a class="btn" data-route href="/admin/add-artist">Add Artist</a>
+      </div>
+      ${artists.length ? `
+        <div class="panel table-wrap">
+          <table>
+            <thead><tr><th>ARTIST</th><th>EMAIL</th><th>PHONE</th><th>STATUS</th><th>ACTION</th></tr></thead>
+            <tbody>${artists.map(artist => `
+              <tr>
+                <td>${escapeHtml(artist.name)}</td>
+                <td>${escapeHtml(artist.email || '—')}</td>
+                <td>${escapeHtml(artist.phone || '—')}</td>
+                <td><span class="status-label">${escapeHtml(artist.status || 'pending')}</span></td>
+                <td class="action-cell">
+                  <button class="btn ghost" data-artist-delete="${escapeHtml(artist.id)}">Delete</button>
+                </td>
+              </tr>
+            `).join('')}</tbody>
+          </table>
+        </div>
+      ` : emptyMessage('No saved artists found.')}
+    </section>
+  `;
 }
 
 export function renderProducerManagement(account, addPath) {
-  if (account.databaseError) {
-    return `<section class="feature-panel"><h3>Producers unavailable</h3><div class="feature-empty">${escapeHtml(account.databaseError)}</div></section>`;
-  }
   const producers = account.producers || [];
-    return `
-      <section class="feature-panel">
-        <div class="feature-actions"><a class="btn" data-route href="${escapeHtml(addPath)}">Add Producer</a></div>
-        ${producers.length ? `
-          <div class="panel table-wrap">
-            <table><thead><tr><th>PRODUCER</th><th>EMAIL</th><th>NOTES</th><th>STATUS</th></tr></thead>
-              <tbody>${producers.map(producer => `
-                <tr>
-                  <td>${escapeHtml(producer.name)}</td>
-                  <td>${escapeHtml(producer.email || '—')}</td>
-                  <td>${escapeHtml(producer.notes || '—')}</td>
-                  <td><span class="status-label">${escapeHtml(producer.status || 'pending')}</span></td>
-                </tr>
-              `).join('')}</tbody>
-            </table>
-          </div>
-        ` : emptyMessage('No producer records found in Supabase.')}
-      </section>
-    `;
-}
 
-export function renderAddLabelForm() {
   return `
     <section class="feature-panel">
-      <form class="feature-form" data-preview-form data-preview-action="label">
-        <label>Label name<input name="name" required maxlength="100"></label>
+      <div class="feature-actions">
+        <a class="btn" data-route href="${escapeHtml(addPath)}">Add Producer</a>
+      </div>
+      ${producers.length ? `
+        <div class="panel table-wrap">
+          <table>
+            <thead><tr><th>PRODUCER</th><th>EMAIL</th><th>NOTES</th><th>STATUS</th><th>ACTION</th></tr></thead>
+            <tbody>${producers.map(producer => `
+              <tr>
+                <td>${escapeHtml(producer.name)}</td>
+                <td>${escapeHtml(producer.email || '—')}</td>
+                <td>${escapeHtml(producer.notes || '—')}</td>
+                <td><span class="status-label">${escapeHtml(producer.status || 'pending')}</span></td>
+                <td>
+                  <button class="btn ghost" data-producer-delete="${escapeHtml(producer.id)}">Delete</button>
+                </td>
+              </tr>
+            `).join('')}</tbody>
+          </table>
+        </div>
+      ` : emptyMessage('No saved producers found for this account.')}
+    </section>
+  `;
+}
+
+export function renderAddArtistForm() {
+  return `
+    <section class="feature-panel">
+      <p class="feature-note">This artist will be saved to Supabase.</p>
+      <form class="feature-form" data-preview-form data-preview-action="artist">
+        <label>Artist name<input name="name" required maxlength="100"></label>
         <label>Official email<input name="email" type="email"></label>
         <label>Phone<input name="phone" type="tel" maxlength="20"></label>
-        <div class="full"><button class="btn" type="submit">Create Label</button></div>
+        <div class="full"><button class="btn" type="submit">Create Artist</button></div>
       </form>
     </section>
   `;
@@ -81,6 +107,7 @@ export function renderAddLabelForm() {
 export function renderAddProducerForm() {
   return `
     <section class="feature-panel">
+      <p class="feature-note">This producer record will be saved to Supabase.</p>
       <form class="feature-form" data-preview-form data-preview-action="producer">
         <label>Producer name<input name="name" required maxlength="100"></label>
         <label>Email<input name="email" type="email"></label>

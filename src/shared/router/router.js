@@ -8,7 +8,7 @@ export function createRouter({ getRole, renderRoute }) {
     const role = getRole();
     const route = getRouteByPath(path);
     const creatorAllowed = route?.role === 'creator'
-      && ['label', 'producer'].includes(role);
+      && ['artist', 'producer'].includes(role);
     const roleAllowed = route?.role === role;
 
     if (!route || (!creatorAllowed && !roleAllowed)) {

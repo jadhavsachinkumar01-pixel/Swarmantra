@@ -78,12 +78,13 @@ export function renderTeamPage(account) {
 export function renderProfilePage(account) {
   return `
     <section class="feature-panel">
-      <p class="feature-note">Profile values below are shown from the authenticated session. Save Preview changes only this tab's display.</p>
+      <p class="feature-note">Update your profile details. Email and account type cannot be changed here.</p>
       <form class="feature-form" data-preview-form data-preview-action="profile">
-        <label>Full name<input name="fullName" value="${escapeHtml(account.fullName || '')}" maxlength="100"></label>
+        <label>Full name<input name="fullName" value="${escapeHtml(account.fullName || '')}" maxlength="100" required></label>
+        <label>Mobile number<input name="phone" type="tel" value="${escapeHtml(account.phone || '')}" maxlength="20" autocomplete="tel"></label>
         <label>Email<input value="${escapeHtml(account.email || '')}" disabled></label>
         <label>Account type<input value="${escapeHtml(account.role)}" disabled></label>
-        <div class="full"><button class="btn" type="submit">Save Preview</button></div>
+        <div class="full"><button class="btn" type="submit">Save Profile</button></div>
       </form>
     </section>
   `;
@@ -97,34 +98,6 @@ export function renderActivityPage() {
       ${table(['ACTION','TIME'], activity.map(item =>
         `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(item.createdAt)}</td></tr>`
       ))}
-    </section>
-  `;
-}
-
-export function renderNotificationsPage(account) {
-  if (account.databaseError) {
-    return `<section class="feature-panel"><h3>Notifications</h3><div class="feature-empty">${escapeHtml(account.databaseError)}</div></section>`;
-  }
-  const notifications = account.notifications || [];
-  return `
-    <section class="feature-panel">
-      <div class="feature-actions">
-        ${notifications.some(item => !item.is_read) ? '<button class="btn" data-notifications-read>Mark all read</button>' : ''}
-      </div>
-      ${notifications.length ? `
-        <div class="panel table-wrap">
-          <table><thead><tr><th>NOTIFICATION</th><th>MESSAGE</th><th>STATUS</th><th>TIME</th><th>ACTION</th></tr></thead>
-          <tbody>${notifications.map(notification => `
-            <tr>
-              <td>${escapeHtml(notification.title)}</td>
-              <td>${escapeHtml(notification.message)}</td>
-              <td>${notification.is_read ? 'Read' : 'Unread'}</td>
-              <td>${escapeHtml(notification.created_at || '—')}</td>
-              <td>${notification.is_read ? '—' : `<button class="btn ghost" data-notification-read="${escapeHtml(notification.id)}">Mark read</button>`}</td>
-            </tr>
-          `).join('')}</tbody></table>
-        </div>
-      ` : '<div class="feature-empty">No notifications found.</div>'}
     </section>
   `;
 }

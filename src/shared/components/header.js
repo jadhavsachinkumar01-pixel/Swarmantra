@@ -7,7 +7,7 @@ export function updateHeader(pageTitle, titleText, account) {
   if (accountRole) {
     accountRole.textContent = {
       admin: 'Administrator',
-      label: 'Music Label',
+      artist: 'Artist',
       producer: 'Producer'
     }[account.role];
   }

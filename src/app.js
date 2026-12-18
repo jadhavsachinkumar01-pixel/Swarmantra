@@ -9,18 +9,16 @@ import {
   createRelease,
   submitRelease,
   reviewRelease,
+  updateProfile,
   createProducer,
-  createLabel,
+  createArtist,
+  deleteArtist,
+  deleteProducer,
   getReleases,
   getNotifications,
-  getLabels,
+  getArtists,
   getProducers,
-  getAdminDashboard,
-  getProfiles,
-  setAccountStatus,
-  getActivityLogs,
-  markNotificationRead,
-  markAllNotificationsRead
+  getProfiles
 } from './shared/services/database-service.js';
 import {
   getReleaseFile,
@@ -31,16 +29,14 @@ import {
   saveReleaseStep
 } from './shared/state/release-draft.js';
 import {
-  addReleasePreview,
   addActivityPreview,
   addPreviewRecord,
-  deletePreviewRecord,
   updatePreviewRecord
 } from './shared/services/preview-data.js';
 
 const pageModules = import.meta.glob([
   './admin/**/page.js',
-  './label/**/page.js',
+  './artist/**/page.js',
   './producer/**/page.js',
   './release-builder/**/page.js'
 ]);
@@ -161,26 +157,36 @@ async function renderRoute(route, renderId, getCurrentRenderId) {
     throw new Error(`Page module did not export a renderer: ${route.module}`);
   }
 
-  try {
-    account.releases = await getReleases(account);
-    account.notifications = await getNotifications(account);
-    account.producers = await getProducers(account);
-    if (account.role === 'admin') {
-      account.adminDashboard = await getAdminDashboard();
-      account.profiles = await getProfiles();
-      account.labels = await getLabels();
-    } else {
-      account.labels = [];
-    }
-  } catch (error) {
-    account.releases = [];
-    account.notifications = [];
-    account.labels = [];
-    account.producers = [];
-    account.databaseError = error.message;
+  const dataLoads = [
+    ['releases', getReleases(account)],
+    ['notifications', getNotifications(account)],
+    ['producers', getProducers(account)]
+  ];
+  if (account.role === 'admin') {
+    dataLoads.push(['profiles', getProfiles()]);
+    dataLoads.push(['artists', getArtists()]);
+  } else {
+    account.profiles = [];
+    account.artists = [];
   }
 
-  contentElement.innerHTML = await page.render({
+  const dataResults = await Promise.allSettled(dataLoads.map(([, request]) => request));
+  const dataErrors = [];
+  dataResults.forEach((result, index) => {
+    const [key] = dataLoads[index];
+    if (result.status === 'fulfilled') {
+      account[key] = result.value;
+    } else {
+      account[key] = [];
+      dataErrors.push(`${key}: ${result.reason?.message || String(result.reason)}`);
+    }
+  });
+  account.databaseError = dataErrors.join('; ');
+
+  const databaseErrorNotice = account.databaseError
+    ? `<div class="card" role="alert"><strong>Some saved data could not be loaded.</strong><p class="muted">${escapeHtml(account.databaseError)}</p></div>`
+    : '';
+  contentElement.innerHTML = databaseErrorNotice + await page.render({
     account,
     route,
     releaseDraft: getReleaseDraft()
@@ -214,43 +220,6 @@ function handleClick(event) {
   const target = event.target instanceof Element ? event.target : null;
   if (!target) return;
 
-  const markOne = target.closest('[data-notification-read]');
-  if (markOne) {
-    markNotificationRead(markOne.dataset.notificationRead)
-      .then(() => {
-        showToast('Notification marked as read.');
-        router.open(window.location.pathname, true).catch(showRouteError);
-      })
-      .catch(showRouteError);
-    return;
-  }
-
-  if (target.closest('[data-notifications-read]')) {
-    markAllNotificationsRead(account)
-      .then(() => {
-        showToast('All notifications marked as read.');
-        router.open(window.location.pathname, true).catch(showRouteError);
-      })
-      .catch(showRouteError);
-    return;
-  }
-
-  const accountStatusAction = target.closest('[data-account-status]');
-  if (accountStatusAction && account.role === 'admin') {
-    const status = accountStatusAction.dataset.accountStatus;
-    let reason = '';
-    if (status === 'rejected' || status === 'suspended') {
-      reason = window.prompt(`Enter the ${status} reason:`) || '';
-    }
-    setAccountStatus(accountStatusAction.dataset.userId, status, reason)
-      .then(() => {
-        showToast(`Account ${status}.`);
-        router.open(window.location.pathname, true).catch(showRouteError);
-      })
-      .catch(showRouteError);
-    return;
-  }
-
   const databaseReleaseReview = target.closest('[data-release-review]');
   if (databaseReleaseReview && account.role === 'admin') {
     const status = databaseReleaseReview.dataset.releaseReview;
@@ -282,16 +251,27 @@ function handleClick(event) {
     return;
   }
 
+  const artistDelete = target.closest('[data-artist-delete]');
+  if (artistDelete && account.role === 'admin') {
+    if (!window.confirm('Delete this artist from Supabase?')) return;
+    deleteArtist(artistDelete.dataset.artistDelete)
+      .then(() => {
+        showToast('Artist deleted from Supabase.');
+        return router.open(window.location.pathname, true);
+      })
+      .catch(showRouteError);
+    return;
+  }
 
-  const deletePreview = target.closest('[data-preview-delete]');
-  if (deletePreview) {
-    const collection = deletePreview.dataset.previewDelete;
-    if (!window.confirm('Delete this browser-session preview?')) return;
-    if (deletePreviewRecord(collection, deletePreview.dataset.id)) {
-      addActivityPreview(`Deleted ${collection} preview`);
-      showToast('Preview deleted from this browser session.');
-      router.open(window.location.pathname, true).catch(showRouteError);
-    }
+  const producerDelete = target.closest('[data-producer-delete]');
+  if (producerDelete) {
+    if (!window.confirm('Delete this producer from Supabase?')) return;
+    deleteProducer(producerDelete.dataset.producerDelete)
+      .then(() => {
+        showToast('Producer deleted from Supabase.');
+        return router.open(window.location.pathname, true);
+      })
+      .catch(showRouteError);
     return;
   }
 
@@ -389,7 +369,7 @@ async function handleSubmit(event) {
     const release = await createRelease(account, getReleaseDraft());
     await submitRelease(release.id);
     showToast('Release metadata submitted for Admin review.');
-    await router.open(account.role === 'label' ? '/label/releases' : '/producer/releases');
+    await router.open(account.role === 'artist' ? '/artist/releases' : '/producer/releases');
     return;
   }
 
@@ -405,18 +385,18 @@ async function handleSubmit(event) {
         notes: String(data.notes || '').trim()
       });
       showToast('Producer saved to Supabase.');
-      await router.open(account.role === 'admin' ? '/admin/producers' : '/label/producers');
+      await router.open(account.role === 'admin' ? '/admin/producers' : '/artist/producers');
       return;
     }
 
-    if (action === 'label' && account.role === 'admin') {
-      await createLabel({
+    if (action === 'artist' && account.role === 'admin') {
+      await createArtist({
         name: String(data.name || '').trim(),
         email: String(data.email || '').trim(),
         phone: String(data.phone || '').trim()
       });
-      showToast('Label saved to Supabase.');
-      await router.open('/admin/labels');
+      showToast('Artist saved to Supabase.');
+      await router.open('/admin/artists');
       return;
     }
 
@@ -445,7 +425,7 @@ async function handleSubmit(event) {
       return;
     }
 
-    if (action === 'invitation' && account.role === 'label') {
+    if (action === 'invitation' && account.role === 'artist') {
       addPreviewRecord('invitations', {
         ownerId: account.userId,
         email: String(data.email || '').trim().toLowerCase(),
@@ -459,9 +439,20 @@ async function handleSubmit(event) {
     }
 
     if (action === 'profile') {
-      account.fullName = String(data.fullName || '').trim() || account.fullName;
+      const fullName = String(data.fullName || '').trim();
+      if (!fullName) {
+        showToast('Full name is required.');
+        return;
+      }
+
+      const updatedProfile = await updateProfile(account.userId, {
+        fullName,
+        phone: String(data.phone || '').trim()
+      });
+      account.fullName = updatedProfile.fullName;
+      account.phone = updatedProfile.phone;
       updateHeader(titleElement, titleElement.textContent, account);
-      showToast('Profile preview updated in memory only.');
+      showToast('Profile saved to Supabase.');
       return;
     }
 
@@ -556,8 +547,8 @@ function addHandlers() {
 }
 
 export async function initializeSwarMantraApp(profile) {
-  if (!['admin', 'label', 'producer'].includes(profile?.role)) {
-    throw new Error('A verified Admin, Label, or Producer profile is required.');
+  if (!['admin', 'artist', 'producer'].includes(profile?.role)) {
+    throw new Error('A verified Admin, Artist, or Producer profile is required.');
   }
 
   account = profile;

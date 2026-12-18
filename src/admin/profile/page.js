@@ -6,7 +6,7 @@ const title = "Admin Profile";
 export default { title, render({ account }) {
   const shell = renderFeaturePage(markup, {
     title,
-    description: 'View the authenticated account and edit a temporary display preview.',
+    description: 'View and update the authenticated profile details.',
     slug: 'profile'
   });
   return replaceFeaturePanel(shell, renderProfilePage(account));

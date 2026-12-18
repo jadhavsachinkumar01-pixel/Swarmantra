@@ -1,6 +1,5 @@
 
 import { supabase } from '../../supabase-config.js';
-import { ensureProfile } from '../shared/services/database-service.js';
 import loginPage from './login/page.js';
 import signupPage from './signup/page.js';
 import './auth.css';
@@ -10,7 +9,7 @@ const appShell = document.querySelector('.app-shell');
 const roleSelect = document.getElementById('role');
 
 let currentMode = 'login';
-let currentRole = 'label';
+let currentRole = 'artist';
 let activeUserId = null;
 let dashboardModule = null;
 
@@ -70,7 +69,7 @@ function showAuth() {
           <label>ACCOUNT TYPE</label>
           <select id="account-role" required>
             <option value="admin">Admin</option>
-            <option value="label">Music Label</option>
+            <option value="artist">Artist</option>
             <option value="producer">Producer</option>
           </select>
 
@@ -220,44 +219,25 @@ async function openUserDashboard(session) {
 
   if (activeUserId === user.id) return;
 
-  const { data: initialProfile, error } = await supabase
+  const { data: profile, error } = await supabase
     .from('profiles')
-    .select('id, full_name, role, account_status, status_reason')
+    .select('id, full_name, phone, role')
     .eq('id', user.id)
-    .maybeSingle();
-
-  let profile = initialProfile;
+    .single();
 
   if (error || !profile) {
-    try {
-      profile = await ensureProfile(user);
-    } catch (profileError) {
-      await supabase.auth.signOut();
-      showAuth();
-      showMessage(profileError.message || 'Account profile not found. Please contact support.', true);
-      return;
-    }
+    await supabase.auth.signOut();
+    showAuth();
+    showMessage('Account profile not found. Please contact support.', true);
+    return;
   }
 
   const userRole = String(profile.role || '').toLowerCase();
 
-  if (!['admin', 'label', 'producer'].includes(userRole)) {
+  if (!['admin', 'artist', 'producer'].includes(userRole)) {
     await supabase.auth.signOut();
     showAuth();
     showMessage('Invalid account role.', true);
-    return;
-  }
-
-  const accountStatus = String(profile.account_status || 'pending').toLowerCase();
-  if (userRole !== 'admin' && accountStatus !== 'approved') {
-    await supabase.auth.signOut();
-    showAuth();
-    const statusMessage = {
-      pending: 'Your account is pending Admin approval.',
-      rejected: `Your account was rejected${profile.status_reason ? `: ${profile.status_reason}` : '.'}`,
-      suspended: `Your account is suspended${profile.status_reason ? `: ${profile.status_reason}` : '.'}`
-    }[accountStatus] || 'Your account is not approved to access this workspace.';
-    showMessage(statusMessage, true);
     return;
   }
 
@@ -302,7 +282,7 @@ async function openUserDashboard(session) {
   if (accountRole) {
     accountRole.textContent = {
       admin: 'Administrator',
-      label: 'Music Label',
+      artist: 'Artist',
       producer: 'Producer'
     }[userRole];
   }
@@ -321,7 +301,7 @@ async function openUserDashboard(session) {
       userId: user.id,
       email: user.email,
       fullName: profile.full_name || user.email,
-      accountStatus
+      phone: profile.phone || ''
     });
   } catch (error) {
     dashboardModule = null;
@@ -354,7 +334,7 @@ function showMemberDashboard(user, profile, userRole) {
         <div class="auth-logo">♫</div>
         <h1>Welcome to SwarMantra</h1>
         <p class="auth-subtitle">
-          ${userRole === 'label' ? 'Music Label Account' : 'Producer Account'}
+          ${userRole === 'artist' ? 'Artist Account' : 'Producer Account'}
         </p>
         <h3>${escapeHTML(profile.full_name || user.email)}</h3>
         <p class="muted">

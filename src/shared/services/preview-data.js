@@ -1,6 +1,6 @@
 // This module stores temporary UI previews only; it never calls Supabase.
 const records = {
-  labels: [],
+  artists: [],
   producers: [],
   releases: [],
   tickets: [],

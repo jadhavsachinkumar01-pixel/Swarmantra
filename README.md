@@ -34,7 +34,7 @@ src/
     signup/page.css
     signup/page.js
   admin/                         Admin के अलग-अलग पेज
-  label/                         Music Label के अलग-अलग पेज
+  artist/                        Artist के अलग-अलग पेज
   producer/                      Producer के अलग-अलग पेज
   release-builder/               Release बनाने के 15 अलग-अलग steps
   shared/
@@ -56,11 +56,11 @@ styles.css                        मौजूदा branding और आधा�
 
 ### Admin
 
-`src/admin/` में Overview, Analytics, User Management, Music Label Management, Producer Management, All Music Releases, Release Approval Center, Pending/Approved/Rejected Releases, Distribution, DSP Partners, Royalties, Payments, Support, Notifications, Announcements, Activity Logs, Profile और Settings के अलग folders हैं। `add-label/` और `add-producer/` अतिरिक्त preview form pages हैं।
+`src/admin/` में Overview, Analytics, User Management, Artist Management, Producer Management, All Music Releases, Release Approval Center, Pending/Approved/Rejected Releases, Distribution, DSP Partners, Royalties, Payments, Support, Notifications, Announcements, Activity Logs, Profile और Settings के अलग folders हैं। `artists/`, `add-artist/` और `add-producer/` अतिरिक्त pages हैं।
 
-### Music Label
+### Artist
 
-`src/label/` में dashboard, profile, producers, add-producer, producer-details, releases, add-release, singles, EPs, albums, draft/submitted/approved/rejected releases, audio/artwork, artist details, credits, lyrics, metadata, ISRC/UPC, date, stores, status, royalties, earnings, payment history, team, notifications, support और settings के अलग folders हैं।
+`src/artist/` में dashboard, profile, producers, add-producer, producer-details, releases, add-release, singles, EPs, albums, draft/submitted/approved/rejected releases, audio/artwork, artist details, credits, lyrics, metadata, ISRC/UPC, date, stores, status, royalties, earnings, payment history, team, notifications, support और settings के अलग folders हैं।
 
 ### Producer
 
@@ -106,16 +106,16 @@ styles.css                        मौजूदा branding और आधा�
 - **Copyright:** `src/release-builder/copyright-declaration/`।
 - **Final Review:** `src/release-builder/final-review/`।
 
-सभी dashboard links `menus.js` के URL के अनुसार चलते हैं। Browser refresh, Back और Forward URL router संभालता है। Production hosting में `/admin/...`, `/label/...`, `/producer/...` और `/release-builder/...` जैसे URLs को `index.html` पर rewrite करना आवश्यक है।
+सभी dashboard links `menus.js` के URL के अनुसार चलते हैं। Browser refresh, Back और Forward URL router संभालता है। Production hosting में `/admin/...`, `/artist/...`, `/producer/...` और `/release-builder/...` जैसे URLs को `index.html` पर rewrite करना आवश्यक है।
 
 ## कौन-सी चीजें असली हैं और कौन-सी preview?
 
 - Login, signup और dashboard role मौजूदा Supabase Auth तथा `profiles.role` से आते हैं। Browser में दिया role भरोसे का स्रोत नहीं है।
-- Labels, producers, releases, support requests, announcements और team invitations के नए actions केवल अस्थायी browser-session preview हैं। वे Supabase में नहीं लिखते।
+- Artist, producer और release management मौजूदा Supabase tables में saved data पढ़ता/लिखता है। Support requests, announcements और team invitations अभी browser-session preview हैं।
 - Admin preview releases को approve/reject कर सकता है; यह असली वितरण स्वीकृति नहीं है।
 - Royalties, earnings, payments, analytics और DSP delivery जुड़े नहीं हैं। कोई नकली आँकड़ा या delivery confirmation नहीं दिखाया जाता।
 - चुनी हुई audio/artwork फ़ाइलें अपलोड या सुरक्षित रूप से store नहीं होतीं।
-- असली data access जोड़ने से पहले database schema, grants और RLS policies की अलग समीक्षा आवश्यक है। इस restructuring में कोई SQL या database बदलाव नहीं किया गया।
+- Role और table rename लागू करने के लिए `supabase/migrations/` में नई migration को Supabase project पर चलाएँ। केवल frontend बदलने से पुराने `label` role वाले profiles migrate नहीं होंगे।
 
 ## पुरानी files और backup
 

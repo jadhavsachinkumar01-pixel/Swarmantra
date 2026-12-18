@@ -6,7 +6,7 @@ const title = "Producer Management";
 export default { title, render({ account }) {
   const shell = renderFeaturePage(markup, {
     title,
-    description: 'Manage temporary producer previews. No account or database records are created.',
+    description: 'Manage producer records saved in Supabase.',
     slug: 'producers'
   });
   return replaceFeaturePanel(

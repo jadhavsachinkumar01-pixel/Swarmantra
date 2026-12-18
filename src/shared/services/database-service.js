@@ -14,12 +14,31 @@ export async function getProfile(userId) {
   return data;
 }
 
+export async function updateProfile(userId, values) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({
+      full_name: values.fullName,
+      phone: values.phone,
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', userId)
+    .select('full_name, phone')
+    .single();
+
+  if (error) throw normalizeError(error, 'Profile could not be updated.');
+  return {
+    fullName: data.full_name,
+    phone: data.phone
+  };
+}
+
 export async function ensureProfile(user) {
   let profile = await getProfile(user.id);
   if (profile) return profile;
 
   const metadata = user.user_metadata || {};
-  const requestedRole = ['label', 'producer'].includes(metadata.role)
+  const requestedRole = ['artist', 'producer'].includes(metadata.role)
     ? metadata.role
     : 'producer';
 
@@ -41,23 +60,23 @@ export async function ensureProfile(user) {
 }
 
 export async function getAdminDashboard() {
-  const [profiles, labels, producers, releases, pendingApprovals, notifications] =
+  const [profiles, artists, producers, releases, pendingApprovals, notifications] =
     await Promise.all([
       supabase.from('profiles').select('id, role, account_status, created_at'),
-      supabase.from('labels').select('id'),
+      supabase.from('artists').select('id'),
       supabase.from('producers').select('id'),
       supabase.from('releases').select('id, status'),
       supabase.from('approval_requests').select('id').eq('status', 'pending'),
       supabase.from('notifications').select('id').eq('is_read', false)
     ]);
 
-  for (const result of [profiles, labels, producers, releases, pendingApprovals, notifications]) {
+  for (const result of [profiles, artists, producers, releases, pendingApprovals, notifications]) {
     if (result.error) throw normalizeError(result.error, 'Dashboard data could not be loaded.');
   }
 
   return {
     users: profiles.data || [],
-    labels: labels.data || [],
+    artists: artists.data || [],
     producers: producers.data || [],
     releases: releases.data || [],
     pendingApprovals: pendingApprovals.data || [],
@@ -83,18 +102,18 @@ export async function setAccountStatus(userId, status, reason = '') {
   if (error) throw normalizeError(error, 'Account status could not be updated.');
 }
 
-export async function getLabels() {
+export async function getArtists() {
   const { data, error } = await supabase
-    .from('labels')
+    .from('artists')
     .select('id, name, email, phone, status, owner_id, profile_id, created_at')
     .order('created_at', { ascending: false });
-  if (error) throw normalizeError(error, 'Labels could not be loaded.');
+  if (error) throw normalizeError(error, 'Artists could not be loaded.');
   return data || [];
 }
 
-export async function createLabel(values) {
+export async function createArtist(values) {
   const { data, error } = await supabase
-    .from('labels')
+    .from('artists')
     .insert({
       name: values.name,
       email: values.email,
@@ -103,14 +122,24 @@ export async function createLabel(values) {
     })
     .select('id')
     .single();
-  if (error) throw normalizeError(error, 'Label could not be created.');
+  if (error) throw normalizeError(error, 'Artist could not be created.');
   return data;
+}
+
+export async function deleteArtist(id) {
+  const { error } = await supabase
+    .from('artists')
+    .delete()
+    .eq('id', id)
+    .select('id')
+    .single();
+  if (error) throw normalizeError(error, 'Artist could not be deleted.');
 }
 
 export async function getProducers(account) {
   let query = supabase
     .from('producers')
-    .select('id, name, email, notes, status, owner_id, profile_id, label_id, created_at')
+    .select('id, name, email, notes, status, owner_id, profile_id, artist_id, created_at')
     .order('created_at', { ascending: false });
   if (account.role !== 'admin') {
     query = query.eq('owner_id', account.userId);
@@ -141,14 +170,16 @@ export async function deleteProducer(id) {
   const { error } = await supabase
     .from('producers')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .select('id')
+    .single();
   if (error) throw normalizeError(error, 'Producer could not be deleted.');
 }
 
 export async function getReleases(account) {
   let query = supabase
     .from('releases')
-    .select('id, owner_id, title, artist_name, release_type, language, genre, description, release_date, isrc, upc, status, rejection_reason, correction_notes, submitted_at, reviewed_at, distributed, created_at, updated_at')
+    .select('id, owner_id, artist_id, producer_id, title, artist_name, release_type, language, genre, description, release_date, isrc, upc, status, rejection_reason, correction_notes, submitted_at, reviewed_at, copyright_declared, ownership_declared, created_at, updated_at')
     .order('created_at', { ascending: false });
   if (account.role !== 'admin') {
     query = query.eq('owner_id', account.userId);
@@ -194,8 +225,10 @@ export async function createRelease(account, draft) {
       track_number: index + 1,
       track_title: title
     }));
-    // release_tracks is optional in this phase; it is created when the migration includes it.
-    await supabase.from('release_tracks').insert(tracks);
+    const { error: tracksError } = await supabase
+      .from('release_tracks')
+      .insert(tracks);
+    if (tracksError) throw normalizeError(tracksError, 'Release tracks could not be saved.');
   }
 
   return release;
@@ -217,15 +250,22 @@ export async function submitRelease(releaseId) {
     .single();
   if (error) throw normalizeError(error, 'Release could not be submitted.');
 
-  await supabase
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError) throw normalizeError(userError, 'Signed-in user could not be verified.');
+  if (!userData.user) throw new Error('You must be signed in to submit a release.');
+
+  const { error: approvalError } = await supabase
     .from('approval_requests')
     .insert({
       request_type: 'release',
       subject_id: releaseId,
-      requested_by: (await supabase.auth.getUser()).data.user?.id,
+      requested_by: userData.user.id,
       status: 'pending',
       submitted_at: new Date().toISOString()
     });
+  if (approvalError) {
+    throw normalizeError(approvalError, 'Release approval request could not be saved.');
+  }
 
   return data;
 }

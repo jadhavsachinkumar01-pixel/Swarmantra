@@ -6,7 +6,7 @@ const title = "Overview";
 export default { title, render({ account }) {
   const shell = renderFeaturePage(markup, {
     title,
-    description: 'A quick view of this account’s temporary browser-session previews.',
+    description: 'A quick view of saved platform data.',
     slug: 'dashboard'
   });
   return shell.replace(

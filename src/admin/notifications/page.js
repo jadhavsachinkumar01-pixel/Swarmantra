@@ -1,9 +1,5 @@
 import markup from './page.html?raw';
 import './page.css';
 import { renderFeaturePage } from '../../shared/components/page-shell.js';
-import { renderNotificationsPage } from '../../shared/pages/workspace-pages.js';
 const title = "Notifications";
-export default { title, render({ account }) {
-  const shell = renderFeaturePage(markup, { title, description: "Database-backed notifications.", slug: "notifications" });
-  return shell.replace(/<section class="feature-panel">[\s\S]*?<\/section>/, renderNotificationsPage(account));
-} };
+export default { title, render() { return renderFeaturePage(markup, { title, description: "A dedicated notifications page. This screen uses frontend-only placeholder states until its existing data source is connected.", slug: "notifications" }); } };

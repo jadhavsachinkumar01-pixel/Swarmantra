@@ -1,0 +1,13 @@
+import markup from './page.html?raw';
+import './page.css';
+import { renderFeaturePage, replaceFeaturePanel } from '../../shared/components/page-shell.js';
+import { renderProfilePage } from '../../shared/pages/workspace-pages.js';
+const title = "Artist Profile";
+export default { title, render({ account }) {
+  const shell = renderFeaturePage(markup, {
+    title,
+    description: 'View and update the authenticated profile details.',
+    slug: 'profile'
+  });
+  return replaceFeaturePanel(shell, renderProfilePage(account));
+} };
